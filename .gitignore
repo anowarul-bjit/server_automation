@@ -1,0 +1,41 @@
+# Python compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Odoo specific
+*.log
+*.pot
+*.mo
+*.pyc
+*.pyo
+*.swp
+*.swo
+*.db
+*.sqlite3
+*.zip
+*.tar.gz
+
+# Odoo sessions & cache
+sessions/
+cache/
+*.lock
+
+# Node / JS / Frontend
+node_modules/
+*.map
+
+# IDE / Editor files
+.vscode/
+.idea/
+*.iml
+*.sublime-project
+*.sublime-workspace
+
+# System files
+.DS_Store
+Thumbs.db
+*.bak
+*.orig
+*.tmp
+
