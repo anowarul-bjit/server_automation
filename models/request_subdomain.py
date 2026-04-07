@@ -5,6 +5,7 @@ from odoo import fields, models, api,_
 import time, os
 from odoo.exceptions import ValidationError
 from odoo.addons.test_convert.tests.test_env import record
+import subprocess
 
 
 class RequestSubdomain(models.Model):
@@ -208,6 +209,74 @@ db_filter = ^{record.subdomain}-db
                 except Exception as e:
                     pass
             record.approved_date=fields.datetime.now()
+
+        config_dir = "/opt/odoo/bjit-custom-addons/odoo-on-docker/configs"
+        script_path = "/opt/odoo/bjit-custom-addons/odoo-on-docker/scripts/hello_world.sh"
+        password_file = "/opt/odoo/bjit-custom-addons/odoo-on-docker/password.txt"
+
+        os.makedirs(config_dir, exist_ok=True)
+
+        if not os.path.isfile(script_path):
+            raise ValidationError(_("Script file not found: %s") % script_path)
+
+        if not os.path.isfile(password_file):
+            raise ValidationError(_("Password file not found: %s") % password_file)
+
+        with open(password_file, "r", encoding="utf-8") as f:
+            sudo_password = f.read().strip()
+
+        if not sudo_password:
+            raise ValidationError(_("Sudo password is empty in: %s") % password_file)
+
+        for record in self:
+            edition_value = "EE" if record.edition == "enterprise" else "CE"
+            module_names = ",".join(record.module_ids.mapped("name")) if record.module_ids else ""
+
+            conf_name = f".{record.subdomain}_stack.conf"
+            conf_path = os.path.join(config_dir, conf_name)
+
+            file_content = f"""DEMO_ODOO_VERSION={record.version}
+DEMO_COMPANY_NAME={record.subdomain}
+DEMO_DATA=False
+DEMO_ODOO_MODULES={module_names}
+EDITION={edition_value}
+TEMPLATE=False
+"""
+
+            with open(conf_path, "w", encoding="utf-8") as conf_file:
+                conf_file.write(file_content)
+
+            try:
+                result = subprocess.run(
+                    ["sudo", "-S", "-p", "", "/bin/bash", script_path, conf_path],
+                    input=sudo_password + "\n",
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+
+                print("\n================ SCRIPT STDOUT START ================\n")
+                print(result.stdout or "")
+                print("\n================ SCRIPT STDOUT END ==================\n")
+
+                if result.stderr:
+                    print("\n================ SCRIPT STDERR START ================\n")
+                    print(result.stderr)
+                    print("\n================ SCRIPT STDERR END ==================\n")
+
+            except subprocess.CalledProcessError as e:
+                raise ValidationError(
+                    _("Script execution failed.\nSTDOUT: %s\nSTDERR: %s") % (
+                        e.stdout or "",
+                        e.stderr or "",
+                    )
+                )
+
+            record.is_active = True
+            record.is_stop = False
+            record.status = "active"
+            record.approved_date = fields.Datetime.now()
+
         return {'type': 'ir.actions.act_window_close'}
 
     def action_decline(self):
