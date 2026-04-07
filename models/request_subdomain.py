@@ -82,133 +82,133 @@ class RequestSubdomain(models.Model):
             record.action_stop()
 
     def action_accept(self):
-        for record in self:
-            ent_path_18 = self.env['ir.config_parameter'].sudo().get_param(
-                'request_subdomain.ent_path_18'
-            )
-            ent_path_17 = self.env['ir.config_parameter'].sudo().get_param(
-                'request_subdomain.ent_path_17'
-            )
-            ent_path_16 = self.env['ir.config_parameter'].sudo().get_param(
-                'request_subdomain.ent_path_16'
-            )
-            ent_path_19 = self.env['ir.config_parameter'].sudo().get_param(
-                'request_subdomain.ent_path_19'
-            )
-            volumes_ent_temp=""
-            if record.version=="18":
-                if not ent_path_18:
-                    raise ValidationError(_("Enterprise 18 path is not defined. Set Enterprise path from settings."))
-
-                volumes_ent_temp=ent_path_18
-            elif record.version=='17':
-                if not ent_path_17:
-                    raise ValidationError(_("Enterprise 17 path is not defined. Set Enterprise path from settings."))
-                volumes_ent_temp=ent_path_17
-            elif record.version=='19':
-                if not ent_path_19:
-                    raise ValidationError(_("Enterprise 19 path is not defined. Set Enterprise path from settings."))
-                volumes_ent_temp= ent_path_19
-            else:
-                if not ent_path_16:
-                    raise ValidationError(_("Enterprise 16 path is not defined. Set Enterprise path from settings."))
-                volumes_ent_temp=ent_path_16
-
-            compose_filename = f"/opt/odoo-on-docker/{record.subdomain}-compose.yml"
-            volumes_enterprise = f"- {volumes_ent_temp}:/mnt/odoo-{record.version}-ee"
-            volumes_enterprise_custom = f"- /opt/odoo/custom-addons/odoo-{record.version}ee-custom-addons:/mnt/extra-addons"
-            volumes_community_custom = f"- /opt/odoo/custom-addons/odoo-{record.version}ce-custom-addons:/mnt/extra-addons"
-            addons_path_enterprise = f"/mnt/odoo-{record.version}-ee,/mnt/extra-addons"
-            addons_path_community = f"/mnt/extra-addons"
-            domain_name= self.env['ir.config_parameter'].sudo().get_param(
-                'request_subdomain.domain_name'
-            )
-            if not domain_name:
-                raise ValidationError(_("Set Domain Name in settings"))
-
-            module_names = ','.join(
-                ['{}'.format(name) for name in record.module_ids.mapped('name')]
-            )
-            if record.version == '17':
-                pass
-            yaml_content = f"""\
-services:
-  odoo-{record.subdomain}:
-    image: odoo:{record.version}
-    container_name: {record.subdomain}-container
-    volumes:
-      {volumes_enterprise if record.edition == "enterprise" else ""}
-      {volumes_enterprise_custom if record.edition == "enterprise" else volumes_community_custom}
-      - ./conf/{record.subdomain}.conf:/etc/odoo/odoo.conf
-      - /opt/odoo-on-docker:/opt/odoo-on-docker/
-    command: >
-      odoo -d {record.subdomain}-db -i {module_names}{"" if record.version == "19" else ",package_install"}
-    networks:
-      - odoo-net
-
-networks:
-  odoo-net:
-    external: true
-volumes:
-  odoo_db_data:
-    """
-            conf_filename = f"/opt/odoo-on-docker/conf/{record.subdomain}.conf"
-            conf_content = f"""\
-[options]
-admin_passwd = admin-12321
-db_host = db
-db_port = 5432
-db_user = shamim
-db_password = shamim
-addons_path = {addons_path_enterprise if record.edition == "enterprise" else addons_path_community}
-db_filter = ^{record.subdomain}-db
-"""
-            caddyfile_path = "/opt/odoo-on-docker/Caddyfile"
-            caddy_entry = f"""
-{record.subdomain}.{domain_name} {{
-    reverse_proxy odoo-{record.subdomain}:8069
-    encode gzip
-}}\n
-"""
-            with open(compose_filename, 'w') as f:
-                f.write(yaml_content)
-            with open(conf_filename, 'w') as f:
-                f.write(conf_content)
-            with open(caddyfile_path, 'a') as f:
-                f.write(caddy_entry)
-
-            record.is_active = True
-            record.is_stop = False
-            record.status = 'active'
-
-            template = self.env.ref('request_subdomain.subdomain_request_accept')
-            mail_server = self.env['ir.mail_server'].sudo().search([], limit=1)
-            email_from = mail_server.smtp_user
-            now_utc = datetime.datetime.now(datetime.UTC)
-            send_time = now_utc + datetime.timedelta(minutes=10)
-            url = f"https://{record.subdomain}.{domain_name}"
-            if template:
-                try:
-                    email_values = {
-                        'email_to': record.email,
-                        'email_from': email_from,
-                        'scheduled_date': send_time,
-                        'auto_delete': False,
-                    }
-                    ctx = {
-                        'default_model': 'request_subdomain.requestsubdomain',
-                        'default_res_id': 1,
-                        'default_email_to': record.email,  # Ensure the email field exists
-                        'default_template_id': template.id,
-                        'subdomain': record.subdomain,
-                        'version': record.version,
-                        'edition': record.edition,
-                        'url': url,
-                    }
-                    s = template.with_context(**ctx).sudo().send_mail(self.id,email_values=email_values)
-                except Exception as e:
-                    pass
-            record.approved_date=fields.datetime.now()
+#         for record in self:
+#             ent_path_18 = self.env['ir.config_parameter'].sudo().get_param(
+#                 'request_subdomain.ent_path_18'
+#             )
+#             ent_path_17 = self.env['ir.config_parameter'].sudo().get_param(
+#                 'request_subdomain.ent_path_17'
+#             )
+#             ent_path_16 = self.env['ir.config_parameter'].sudo().get_param(
+#                 'request_subdomain.ent_path_16'
+#             )
+#             ent_path_19 = self.env['ir.config_parameter'].sudo().get_param(
+#                 'request_subdomain.ent_path_19'
+#             )
+#             volumes_ent_temp=""
+#             if record.version=="18":
+#                 if not ent_path_18:
+#                     raise ValidationError(_("Enterprise 18 path is not defined. Set Enterprise path from settings."))
+#
+#                 volumes_ent_temp=ent_path_18
+#             elif record.version=='17':
+#                 if not ent_path_17:
+#                     raise ValidationError(_("Enterprise 17 path is not defined. Set Enterprise path from settings."))
+#                 volumes_ent_temp=ent_path_17
+#             elif record.version=='19':
+#                 if not ent_path_19:
+#                     raise ValidationError(_("Enterprise 19 path is not defined. Set Enterprise path from settings."))
+#                 volumes_ent_temp= ent_path_19
+#             else:
+#                 if not ent_path_16:
+#                     raise ValidationError(_("Enterprise 16 path is not defined. Set Enterprise path from settings."))
+#                 volumes_ent_temp=ent_path_16
+#
+#             compose_filename = f"/opt/odoo-on-docker/{record.subdomain}-compose.yml"
+#             volumes_enterprise = f"- {volumes_ent_temp}:/mnt/odoo-{record.version}-ee"
+#             volumes_enterprise_custom = f"- /opt/odoo/custom-addons/odoo-{record.version}ee-custom-addons:/mnt/extra-addons"
+#             volumes_community_custom = f"- /opt/odoo/custom-addons/odoo-{record.version}ce-custom-addons:/mnt/extra-addons"
+#             addons_path_enterprise = f"/mnt/odoo-{record.version}-ee,/mnt/extra-addons"
+#             addons_path_community = f"/mnt/extra-addons"
+#             domain_name= self.env['ir.config_parameter'].sudo().get_param(
+#                 'request_subdomain.domain_name'
+#             )
+#             if not domain_name:
+#                 raise ValidationError(_("Set Domain Name in settings"))
+#
+#             module_names = ','.join(
+#                 ['{}'.format(name) for name in record.module_ids.mapped('name')]
+#             )
+#             if record.version == '17':
+#                 pass
+#             yaml_content = f"""\
+# services:
+#   odoo-{record.subdomain}:
+#     image: odoo:{record.version}
+#     container_name: {record.subdomain}-container
+#     volumes:
+#       {volumes_enterprise if record.edition == "enterprise" else ""}
+#       {volumes_enterprise_custom if record.edition == "enterprise" else volumes_community_custom}
+#       - ./conf/{record.subdomain}.conf:/etc/odoo/odoo.conf
+#       - /opt/odoo-on-docker:/opt/odoo-on-docker/
+#     command: >
+#       odoo -d {record.subdomain}-db -i {module_names}{"" if record.version == "19" else ",package_install"}
+#     networks:
+#       - odoo-net
+#
+# networks:
+#   odoo-net:
+#     external: true
+# volumes:
+#   odoo_db_data:
+#     """
+#             conf_filename = f"/opt/odoo-on-docker/conf/{record.subdomain}.conf"
+#             conf_content = f"""\
+# [options]
+# admin_passwd = admin-12321
+# db_host = db
+# db_port = 5432
+# db_user = shamim
+# db_password = shamim
+# addons_path = {addons_path_enterprise if record.edition == "enterprise" else addons_path_community}
+# db_filter = ^{record.subdomain}-db
+# """
+#             caddyfile_path = "/opt/odoo-on-docker/Caddyfile"
+#             caddy_entry = f"""
+# {record.subdomain}.{domain_name} {{
+#     reverse_proxy odoo-{record.subdomain}:8069
+#     encode gzip
+# }}\n
+# """
+#             with open(compose_filename, 'w') as f:
+#                 f.write(yaml_content)
+#             with open(conf_filename, 'w') as f:
+#                 f.write(conf_content)
+#             with open(caddyfile_path, 'a') as f:
+#                 f.write(caddy_entry)
+#
+#             record.is_active = True
+#             record.is_stop = False
+#             record.status = 'active'
+#
+#             template = self.env.ref('request_subdomain.subdomain_request_accept')
+#             mail_server = self.env['ir.mail_server'].sudo().search([], limit=1)
+#             email_from = mail_server.smtp_user
+#             now_utc = datetime.datetime.now(datetime.UTC)
+#             send_time = now_utc + datetime.timedelta(minutes=10)
+#             url = f"https://{record.subdomain}.{domain_name}"
+#             if template:
+#                 try:
+#                     email_values = {
+#                         'email_to': record.email,
+#                         'email_from': email_from,
+#                         'scheduled_date': send_time,
+#                         'auto_delete': False,
+#                     }
+#                     ctx = {
+#                         'default_model': 'request_subdomain.requestsubdomain',
+#                         'default_res_id': 1,
+#                         'default_email_to': record.email,  # Ensure the email field exists
+#                         'default_template_id': template.id,
+#                         'subdomain': record.subdomain,
+#                         'version': record.version,
+#                         'edition': record.edition,
+#                         'url': url,
+#                     }
+#                     s = template.with_context(**ctx).sudo().send_mail(self.id,email_values=email_values)
+#                 except Exception as e:
+#                     pass
+#             record.approved_date=fields.datetime.now()
 
         config_dir = "/opt/odoo/bjit-custom-addons/odoo-on-docker/configs"
         script_path = "/opt/odoo/bjit-custom-addons/odoo-on-docker/scripts/hello_world.sh"
